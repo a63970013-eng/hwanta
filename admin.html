@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>환타지 관리자</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f4,#120c0e);--ink:light-dark(#1d1416,#f3ecec);--mute:light-dark(#6d5b5f,#b9a8ab);--wine:#5a0f22;--gold:#ffc83d;--line:light-dark(#e3d7da,#3a2a2f);--card:light-dark(#ffffff,#1d1316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.brand{font-family:"Black Han Sans",sans-serif;font-weight:400;margin:0;line-height:1.1}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+</head>
+<body>
+
+<style>
+header{background:var(--wine);color:#fff}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap}
+.brand{font-size:24px;color:var(--gold)}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.tabs button,#out{background:none;border:0;color:#fff;padding:10px 14px;border-radius:8px;font-weight:500;min-height:44px}
+.tabs button.on{background:#ffffff26;color:var(--gold)}
+#who{font-size:13px;color:#e9cfd5}
+</style>
+<header><div class="wrap">
+  <span class="brand">관리자</span><span id="who"></span>
+  <nav class="tabs" id="tabs" hidden><button data-t="orders" class="on">주문</button><button data-t="settings">설정</button><button id="out">로그아웃</button></nav>
+</div></header>
+
+<style>
+#login{max-width:380px;margin:60px auto;background:var(--card);padding:24px;border-radius:16px;border:1px solid var(--line)}
+#login h1{font-size:28px;margin-bottom:12px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#2a0a12}
+.btn.wine{background:var(--wine);border-color:var(--wine);color:#fff}
+.err{color:#d12a3c;font-size:14px;min-height:1.2em;margin-top:8px}
+</style>
+<form id="login" hidden novalidate>
+  <h1>관리자 로그인</h1>
+  <p class="hint" style="margin:0">관리자 이메일을 적으면 로그인 링크를 보내드려요. 메일의 링크를 누르면 바로 들어와요.</p>
+  <label for="em">관리자 이메일</label><input id="em" type="email" autocomplete="email">
+  <button class="btn gold" id="lBtn" style="width:100%;margin-top:16px">로그인 링크 받기</button>
+  <div class="err" id="lErr" role="alert"></div>
+</form>
+
+<style>
+main{padding:20px 0 60px}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi span{display:block;color:var(--mute);font-size:14px}
+.kpi b{font-size:clamp(22px,3vw,30px);font-family:"Black Han Sans",sans-serif;font-weight:400}
+.kpi .hot{background:var(--wine);color:#fff;border-color:var(--wine)}.kpi .hot span{color:#f0d9de}.kpi .hot b{color:var(--gold)}
+@media(max-width:700px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;font-size:15px}
+.chips button.on{background:var(--wine);border-color:var(--wine);color:#fff}
+#q{max-width:260px;margin-left:auto}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:500;font-size:13px}
+tr.new{animation:flash 2.5s}
+@keyframes flash{from{background:#ffc83d66}to{background:transparent}}
+.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.st.pending{background:#fff1c7;color:#7a5300}.st.paid{background:#dbe9ff;color:#1c4a8f}.st.done{background:#d8f3e1;color:#17663a}.st.cancelled{background:#e9e9e9;color:#666}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act button{min-height:38px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:700}
+.act .go{background:var(--gold);border-color:var(--gold);color:#2a0a12}
+.empty{color:var(--mute);padding:24px 4px}
+.num{font-variant-numeric:tabular-nums}
+</style>
+<main class="wrap" id="orders" hidden>
+  <div class="kpi">
+    <div class="hot"><span>입금 대기</span><b id="kP">0</b></div>
+    <div><span>지급할 주문</span><b id="kA">0</b></div>
+    <div><span>오늘 매출 (지급 완료)</span><b id="kT">0원</b></div>
+    <div><span>오늘 주문</span><b id="kN">0</b></div>
+  </div>
+  <div class="bar">
+    <div class="chips" id="chips"></div>
+    <button class="btn" id="noti">알림 켜기</button>
+    <input id="q" placeholder="캐릭터명·주문번호·연락처 검색">
+  </div>
+  <div class="list"><div id="tbl"><div class="empty">불러오는 중…</div></div></div>
+</main>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:6px 16px 16px;margin:0}
+legend{font-family:"Black Han Sans",sans-serif;font-size:20px;padding:0 6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.srv{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:8px}
+.srv label{margin:0;display:flex;gap:6px;align-items:center;font-weight:500;white-space:nowrap}
+.srv input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--wine)}
+.srv button{min-height:44px;width:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.bulk{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.bulk input{max-width:160px}
+.save{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:12px;align-items:center;margin-top:16px;border-top:1px solid var(--line)}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+</style>
+<main class="wrap" id="settings" hidden>
+  <form id="sf" novalidate>
+  <div class="grid">
+    <fieldset><legend>사이트</legend>
+      <label for="site_name">사이트 이름</label><input id="site_name">
+      <label for="notice">공지 (주문 화면 상단)</label><textarea id="notice" rows="2"></textarea>
+      <label for="min_amount">최소 구매 금액 (원)</label><input id="min_amount" type="number" step="1000">
+      <label for="hours">운영시간</label><input id="hours">
+    </fieldset>
+    <fieldset><legend>입금 계좌</legend>
+      <label for="bank_name">은행</label><input id="bank_name">
+      <label for="bank_account">계좌번호</label><input id="bank_account" inputmode="numeric">
+      <label for="bank_holder">예금주</label><input id="bank_holder">
+      <p class="hint">주문이 접수된 손님에게만 보여요.</p>
+    </fieldset>
+    <fieldset><legend>사업자 정보 (화면 하단)</legend>
+      <div class="two">
+        <div><label for="biz_name">상호</label><input id="biz_name"></div>
+        <div><label for="biz_owner">대표자</label><input id="biz_owner"></div>
+        <div><label for="biz_no">사업자등록번호</label><input id="biz_no"></div>
+        <div><label for="mail_order_no">통신판매업 신고번호</label><input id="mail_order_no"></div>
+        <div><label for="cs_phone">고객센터 전화</label><input id="cs_phone"></div>
+        <div><label for="email">이메일</label><input id="email" type="email"></div>
+      </div>
+      <label for="address">사업장 주소</label><input id="address">
+    </fieldset>
+    <fieldset><legend>서버와 가격</legend>
+      <p class="hint">1만 아데나당 가격(원). 체크를 끄면 주문 화면에서 숨겨져요.</p>
+      <div id="srvs"></div>
+      <div class="bulk"><button type="button" class="btn" id="addS">서버 추가</button><input id="bulkP" type="number" placeholder="일괄 가격"><button type="button" class="btn" id="bulkGo">전체 적용</button></div>
+    </fieldset>
+  </div>
+  <div class="save"><button class="btn gold" id="saveB">설정 저장</button><span id="sMsg" class="hint" role="status"></span></div>
+  </form>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n || 0).toLocaleString('ko-KR');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SL = {pending:'입금 대기', paid:'입금 확인', done:'지급 완료', cancelled:'취소'};
+const FILTERS = [['active','처리할 주문'],['pending','입금 대기'],['paid','입금 확인'],['done','지급 완료'],['cancelled','취소'],['all','전체']];
+const FIELDS = ['site_name','notice','min_amount','hours','bank_name','bank_account','bank_holder','biz_name','biz_owner','biz_no','mail_order_no','cs_phone','email','address'];
+let started = false, orders = [], filter = 'active', fresh = new Set(), servers = [], notiOn = false;
+const kst = d => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul'}).format(new Date(d));
+const phone = p => String(p || '').replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3');
+
+$('#chips').innerHTML = FILTERS.map(([k, l]) => `<button data-f="${k}" class="${k === filter ? 'on' : ''}">${l}</button>`).join('');
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll('#chips button').forEach(x => x.classList.toggle('on', x === b));
+  draw();
+});
+$('#q').addEventListener('input', draw);
+
+function draw() {
+  const today = kst(new Date());
+  const td = orders.filter(o => kst(o.created_at) === today);
+  $('#kP').textContent = fmt(orders.filter(o => o.status === 'pending').length);
+  $('#kA').textContent = fmt(orders.filter(o => o.status === 'paid').length);
+  $('#kN').textContent = fmt(td.length);
+  $('#kT').textContent = fmt(orders.filter(o => o.status === 'done' && kst(o.updated_at) === today).reduce((a, o) => a + o.amount_won, 0)) + '원';
+  const q = $('#q').value.trim().replace(/-/g, '');
+  const rows = orders.filter(o => (filter === 'all' || (filter === 'active' ? ['pending', 'paid'].includes(o.status) : o.status === filter))
+    && (!q || [o.character_name, o.order_no.replace(/-/g, ''), o.phone, o.server].some(v => String(v).includes(q))));
+  if (!rows.length) { $('#tbl').innerHTML = '<div class="empty">해당하는 주문이 없어요.</div>'; return; }
+  $('#tbl').innerHTML = `<table class="stack"><thead><tr><th>주문 시각</th><th>주문번호</th><th>서버</th><th>캐릭터</th><th>연락처</th><th>금액</th><th>아데나</th><th>상태</th><th>처리</th></tr></thead><tbody>${rows.map(o => `<tr data-id="${esc(o.id)}" class="${fresh.has(o.id) ? 'new' : ''}">
+    <td class="num">${esc(new Date(o.created_at).toLocaleString('ko-KR', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}))}</td>
+    <td class="num">${esc(o.order_no)}</td><td>${esc(o.server)}</td><td><b>${esc(o.character_name)}</b></td>
+    <td class="num">${esc(phone(o.phone))}</td><td class="num">${fmt(o.amount_won)}원</td><td class="num"><b>${fmt(o.adena)}</b></td>
+    <td><span class="st ${esc(o.status)}">${esc(SL[o.status] || o.status)}</span></td>
+    <td><div class="act">${acts(o.status)}</div></td></tr>`).join('')}</tbody></table>`;
+  fresh.clear();
+}
+function acts(s) {
+  if (s === 'pending') return '<button class="go" data-s="paid">입금 확인</button><button data-s="cancelled">취소</button>';
+  if (s === 'paid') return '<button class="go" data-s="done">지급 완료</button><button data-s="pending">되돌리기</button>';
+  if (s === 'done') return '<button data-s="paid">되돌리기</button>';
+  return '<button data-s="pending">복구</button>';
+}
+$('#tbl').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  const id = b.closest('tr').dataset.id, o = orders.find(x => String(x.id) === id);
+  b.disabled = true;
+  try { await HT.setStatus(o.id, b.dataset.s); o.status = b.dataset.s; o.updated_at = new Date().toISOString(); draw(); }
+  catch (x) { b.disabled = false; b.textContent = '실패, 다시'; }
+});
+
+// 새 주문 알림
+let ac = null;
+function beep() {
+  try {
+    ac = ac || new AudioContext();
+    [880, 1320].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25, ac.currentTime + i * .18); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + i * .18 + .25); o.connect(g).connect(ac.destination); o.start(ac.currentTime + i * .18); o.stop(ac.currentTime + i * .18 + .3); });
+  } catch (x) { }
+}
+$('#noti').addEventListener('click', async () => {
+  notiOn = !notiOn;
+  if (notiOn) { beep(); try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch (x) { } }
+  $('#noti').textContent = notiOn ? '알림 켜짐' : '알림 켜기';
+  $('#noti').classList.toggle('wine', notiOn);
+});
+let unread = 0;
+addEventListener('focus', () => { unread = 0; document.title = '환타지 관리자'; });
+function onNew(o) {
+  fresh.add(o.id);
+  if (!notiOn) return;
+  beep();
+  if (document.hidden) { unread++; document.title = `(${unread}) 새 주문 · 환타지 관리자`; }
+  try { if (Notification.permission === 'granted') new Notification('새 주문', {body: `${o.server} · ${o.character_name} · ${fmt(o.amount_won)}원`}); } catch (x) { }
+}
+
+// 설정
+function drawSrv() {
+  $('#srvs').innerHTML = servers.map((s, i) => `<div class="srv" data-i="${i}"><input aria-label="서버 이름" data-k="name" value="${esc(s.name)}"><input aria-label="1만 아데나당 가격" data-k="price" type="number" step="10" value="${esc(s.price)}"><label><input type="checkbox" data-k="active" ${s.active !== false ? 'checked' : ''}>판매</label><button type="button" data-del aria-label="${esc(s.name)} 삭제">✕</button></div>`).join('');
+}
+$('#srvs').addEventListener('input', e => {
+  const row = e.target.closest('.srv'), k = e.target.dataset.k; if (!row || !k) return;
+  const s = servers[row.dataset.i];
+  s[k] = k === 'active' ? e.target.checked : k === 'price' ? parseInt(e.target.value) || 0 : e.target.value;
+});
+$('#srvs').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; servers.splice(b.closest('.srv').dataset.i, 1); drawSrv(); });
+$('#addS').addEventListener('click', () => { servers.push({name: '', price: servers[0]?.price || 15000, active: true}); drawSrv(); $('#srvs .srv:last-child input').focus(); });
+$('#bulkGo').addEventListener('click', () => { const p = parseInt($('#bulkP').value); if (!(p > 0)) return; servers.forEach(s => s.price = p); drawSrv(); });
+$('#sf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const s = {};
+  FIELDS.forEach(k => s[k] = k === 'min_amount' ? parseInt($('#' + k).value) || 10000 : $('#' + k).value.trim());
+  const clean = servers.map(x => ({name: x.name.trim(), price: parseInt(x.price) || 0, active: x.active !== false})).filter(x => x.name);
+  if (clean.some(x => x.price <= 0)) { $('#sMsg').textContent = '가격이 비어 있는 서버가 있어요.'; return; }
+  s.servers = clean;
+  $('#saveB').disabled = true; $('#sMsg').textContent = '저장 중…';
+  try { await HT.saveSettings(s); servers = clean; drawSrv(); $('#sMsg').textContent = '저장했어요. 주문 화면에 바로 반영돼요.'; }
+  catch (x) { $('#sMsg').textContent = '저장하지 못했어요: ' + x.message; }
+  $('#saveB').disabled = false;
+});
+
+document.querySelector('#tabs').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'out') { await HT.signOut(); location.reload(); return; }
+  document.querySelectorAll('#tabs [data-t]').forEach(x => x.classList.toggle('on', x === b));
+  $('#orders').hidden = b.dataset.t !== 'orders'; $('#settings').hidden = b.dataset.t !== 'settings';
+});
+
+async function load() { orders = await HT.listOrders(); draw(); }
+async function start() {
+  started = true;
+  const S = await HT.getSettings(true);
+  FIELDS.forEach(k => $('#' + k).value = S[k] ?? '');
+  servers = JSON.parse(JSON.stringify(S.servers || [])); drawSrv();
+  $('#tabs').hidden = false; $('#orders').hidden = false; $('#login').hidden = true;
+  await load();
+  HT.onChange((type, o) => {
+    if (type === 'INSERT' && o) { if (!orders.some(x => x.id === o.id)) orders.unshift(o); onNew(o); draw(); }
+    else if (type === 'UPDATE' && o) { const i = orders.findIndex(x => x.id === o.id); if (i > -1) orders[i] = o; draw(); }
+    else load();
+  });
+  setInterval(load, 60000);
+}
+
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#lErr').textContent = '';
+  const em = $('#em').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(em)) { $('#lErr').textContent = '이메일을 확인해 주세요.'; return; }
+  $('#lBtn').disabled = true;
+  try { await HT.sendLoginLink(em); $('#lErr').style.color = 'inherit'; $('#lErr').textContent = em + ' 으로 로그인 링크를 보냈어요. 메일함을 확인해 주세요.'; }
+  catch (x) { $('#lBtn').disabled = false; $('#lErr').textContent = /rate|second/i.test(x.message) ? '잠시 후 다시 시도해 주세요.' : '등록된 관리자 이메일이 아니에요.'; }
+});
+
+async function boot() {
+  HT.onAuth(ev => { if (ev === 'SIGNED_IN' && !started) { location.replace(location.pathname); } });
+  const s = await HT.session();
+  if (!s) { $('#login').hidden = false; return; }
+  if (s.notAdmin) { $('#login').hidden = false; $('#lErr').textContent = '관리자로 등록되지 않은 계정이에요.'; await HT.signOut(); return; }
+  $('#who').textContent = s.email;
+  start().catch(x => { $('#tbl').innerHTML = '<div class="empty">불러오지 못했어요: ' + esc(x.message) + '</div>'; });
+}
+boot();
+}
+</script>
+</body>
+</html>
