@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>환타지 아데나 판매</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140d0f);--ink:light-dark(#1d1416,#f3ecec);--mute:light-dark(#6d5b5f,#b9a8ab);--wine:#5a0f22;--wine2:light-dark(#f7eef0,#22151a);--gold:#ffc83d;--line:light-dark(#e6dadd,#3a2a2f);--card:light-dark(#ffffff,#1d1316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.brand{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h2{font-size:clamp(26px,4vw,34px);margin-bottom:16px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+</head>
+<body>
+
+<style>
+header{background:var(--wine);color:#fff}
+header .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.brand{font-size:28px;color:var(--gold);text-decoration:none}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500}
+header nav a:hover{background:#ffffff1a}
+.brand{white-space:nowrap}
+@media(max-width:520px){header nav a{padding:10px 8px;font-size:15px}header nav a[href="#faq"]{display:none}}
+</style>
+<header><div class="wrap">
+  <a class="brand" href="#" id="brand">환타지</a>
+  <nav><a href="#order">구매하기</a><a href="#lookup">주문 조회</a><a href="#faq">자주 묻는 질문</a></nav>
+</div></header>
+
+<style>
+.hero{background:var(--wine);color:#fff;padding:28px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:center}
+.hero h1{font-size:clamp(34px,5.4vw,52px);color:#fff}
+.hero h1 b{color:var(--gold);font-weight:400}
+.hero p{color:#f0d9de;font-size:17px;max-width:34em}
+.coins{width:100%;max-width:440px;display:block;margin:18px 0 0}
+#notice{background:#ffffff14;border-left:4px solid var(--gold);padding:10px 14px;border-radius:6px;color:#fff;font-size:15px;margin-top:16px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.coins{max-width:300px;margin:8px auto 0}}
+form.card{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;box-shadow:0 20px 50px #0000004d}
+.card h2{font-size:26px;margin-bottom:12px}
+label{display:block;font-weight:700;font-size:15px;margin:14px 0 6px}
+input,select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+input:focus,select:focus{border-color:var(--wine);outline:none;box-shadow:0 0 0 3px #ffc83d66}
+.presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.presets button{min-height:44px;border:1.5px solid var(--line);background:var(--wine2);color:var(--ink);border-radius:10px;font-weight:700;font-size:15px}
+.presets button.on{background:var(--wine);color:var(--gold);border-color:var(--wine)}
+.sum{margin-top:16px;background:var(--wine2);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.sum div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.sum div span:last-child{font-weight:700;text-align:end}
+.sum .big span:last-child{font-size:22px;color:light-dark(var(--wine),var(--gold))}
+.agree{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--mute);margin-top:14px}
+.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:var(--wine)}
+.primary{width:100%;margin-top:14px;min-height:54px;border:0;border-radius:12px;background:var(--gold);color:#2a0a12;font-size:18px;font-weight:700}
+.primary:disabled{opacity:.6}
+.err{color:#d12a3c;font-size:14px;min-height:1.2em;margin-top:8px}
+</style>
+<section class="hero" id="order"><div class="wrap">
+  <div>
+    <h1>리니지 클래식 아데나,<br><b>빠르고 정확하게</b></h1>
+    <p>서버와 금액만 고르면 끝. 입금이 확인되면 주문하신 캐릭터로 바로 보내드려요.</p>
+    <div id="notice" hidden></div>
+    <svg class="coins" viewBox="0 0 440 220" role="img" aria-label="쌓인 금화 그림">
+      <defs><radialGradient id="g" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff1b8"/><stop offset=".55" stop-color="#ffc83d"/><stop offset="1" stop-color="#c98a12"/></radialGradient></defs>
+      <ellipse cx="220" cy="200" rx="200" ry="16" fill="#00000040"/>
+      <g id="pile"></g>
+    </svg>
+  </div>
+  <form class="card" id="f" novalidate>
+    <h2>아데나 구매</h2>
+    <label for="server">서버</label>
+    <select id="server" required><option value="">서버를 골라주세요</option></select>
+    <label for="character">받을 캐릭터명</label>
+    <input id="character" maxlength="30" autocomplete="off" placeholder="게임 속 캐릭터 이름 그대로">
+    <label for="amount">구매 금액 (원)</label>
+    <input id="amount" type="number" inputmode="numeric" step="1000" placeholder="10,000원 이상, 1,000원 단위">
+    <div class="presets" id="presets"></div>
+    <label for="phone">연락처</label>
+    <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678">
+    <div class="sum">
+      <div><span>1만 아데나당 가격</span><span id="sPrice">서버를 골라주세요</span></div>
+      <div><span>입금하실 금액</span><span id="sWon">0원</span></div>
+      <div class="big"><span>받으실 아데나</span><span id="sAdena">0</span></div>
+    </div>
+    <label class="agree"><input type="checkbox" id="agree"> <span>주문 처리와 연락을 위해 서버, 캐릭터명, 연락처를 수집하고 거래 완료 후 1년간 보관하는 데 동의합니다. (필수)</span></label>
+    <button class="primary" id="go">주문하기</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div></section>
+
+<style>
+.overlay{position:fixed;inset:0;background:#000000a6;display:grid;place-items:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.done{background:var(--card);border-radius:18px;max-width:460px;width:100%;padding:24px;max-height:92vh;overflow:auto}
+.done h2{font-size:28px;color:light-dark(var(--wine),var(--gold))}
+.bank{background:var(--wine);color:#fff;border-radius:14px;padding:18px;margin:14px 0}
+.bank .acct{font-size:24px;font-weight:700;color:var(--gold);word-break:break-all}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row span:last-child{font-weight:700;text-align:end}
+.btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btns button{flex:1;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--wine2);color:var(--ink);font-weight:700}
+.btns .gold{background:var(--gold);color:#2a0a12;border-color:var(--gold)}
+</style>
+<div class="overlay" id="ov" hidden><div class="done" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <h2 id="dT">주문이 접수됐어요</h2>
+  <p style="margin:8px 0 0;color:var(--mute)">아래 계좌로 정확한 금액을 입금해 주세요. 입금자명은 캐릭터명으로 해 주세요.</p>
+  <div class="bank">
+    <div id="dBank"></div>
+    <div class="acct" id="dAcct"></div>
+    <div id="dHolder"></div>
+  </div>
+  <div class="row"><span>주문번호</span><span id="dNo"></span></div>
+  <div class="row"><span>입금 금액</span><span id="dWon"></span></div>
+  <div class="row"><span>받으실 아데나</span><span id="dAdena"></span></div>
+  <div class="btns"><button id="cp" class="gold">계좌번호 복사</button><button id="close">닫기</button></div>
+</div></div>
+
+<style>
+.band{padding:56px 0}
+.band.alt{background:var(--wine2)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.steps b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:22px;color:light-dark(var(--wine),var(--gold));margin-bottom:4px}
+.steps p{margin:0;color:var(--mute);font-size:15px}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;font-size:14px}
+.empty{color:var(--mute);padding:18px 0}
+</style>
+<section class="band"><div class="wrap">
+  <h2>이렇게 진행돼요</h2>
+  <div class="steps">
+    <div><b>1. 주문</b><p>서버, 캐릭터명, 금액, 연락처를 적고 주문하기를 눌러요.</p></div>
+    <div><b>2. 입금</b><p>화면에 뜨는 계좌로 안내된 금액을 그대로 입금해요.</p></div>
+    <div><b>3. 지급</b><p>입금이 확인되면 주문하신 캐릭터로 아데나를 보내드려요.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>최근 지급 완료</h2>
+  <div id="recent"><div class="empty">불러오는 중…</div></div>
+</div></section>
+
+<style>
+#lf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr) auto;gap:10px;align-items:end}
+#lf label{margin-top:0}
+#lf button{min-height:48px;padding:0 22px;border:0;border-radius:10px;background:var(--wine);color:#fff;font-weight:700}
+@media(max-width:760px){#lf{grid-template-columns:minmax(0,1fr)}}
+.st{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700}
+.st.pending{background:#fff1c7;color:#7a5300}.st.paid{background:#dbe9ff;color:#1c4a8f}.st.done{background:#d8f3e1;color:#17663a}.st.cancelled{background:#eee;color:#666}
+</style>
+<section class="band" id="lookup"><div class="wrap">
+  <h2>주문 조회</h2>
+  <form id="lf" novalidate>
+    <div><label for="lServer">서버</label><select id="lServer"><option value="">서버 선택</option></select></div>
+    <div><label for="lChar">캐릭터명</label><input id="lChar" autocomplete="off"></div>
+    <div><label for="lPhone">연락처 끝 4자리</label><input id="lPhone" inputmode="numeric" maxlength="4"></div>
+    <button>조회</button>
+  </form>
+  <div class="err" id="lErr" role="alert"></div>
+  <div id="lRes"></div>
+</div></section>
+
+<style>
+details{border-bottom:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
+details p{margin:0 0 14px;color:var(--mute)}
+</style>
+<section class="band alt" id="faq"><div class="wrap" style="max-width:820px">
+  <h2>자주 묻는 질문</h2>
+  <details><summary>입금했는데 언제 받나요?</summary><p>입금이 확인되면 순서대로 지급해요. 주문 조회에서 지급 상태를 바로 볼 수 있어요.</p></details>
+  <details><summary>서버나 캐릭터명을 잘못 적었어요.</summary><p>입금 전이라면 새로 주문해 주세요. 입금 후라면 주문번호와 함께 고객센터로 연락 주세요.</p></details>
+  <details><summary>금액을 다르게 입금했어요.</summary><p>입금하신 금액에 맞춰 지급하거나 차액을 돌려드려요. 고객센터로 연락 주세요.</p></details>
+  <details><summary>환불되나요?</summary><p>아데나를 지급하기 전에는 전액 환불해 드려요. 지급이 끝난 뒤에는 환불이 어려워요.</p></details>
+</div></section>
+
+<style>
+footer{background:var(--wine);color:#e9cfd5;font-size:14px;padding:32px 0}
+footer b{color:#fff}
+footer p{margin:4px 0}
+footer a{color:#e9cfd5}
+</style>
+<footer><div class="wrap">
+  <p><b id="fName">환타지</b></p>
+  <p id="fBiz"></p>
+  <p id="fCs"></p>
+  <p>본 사이트는 엔씨소프트 및 리니지 클래식과 관계없는 개인 판매 서비스입니다. 게임머니 현금 거래는 게임 운영 정책에 따라 제재될 수 있어요.</p>
+  <p><a href="admin.html">관리자</a></p>
+</div></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n || 0).toLocaleString('ko-KR');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SL = {pending:'입금 대기', paid:'입금 확인', done:'지급 완료', cancelled:'취소'};
+const PRESETS = [10000, 50000, 100000, 500000];
+let S = null, lastAcct = '';
+
+// 금화 더미
+const pile = [];
+for (let r = 0; r < 5; r++) for (let i = 0; i < 9 - r * 2; i++) pile.push(`<g transform="translate(${60 + r * 40 + i * 40} ${170 - r * 30})"><ellipse rx="26" ry="11" cy="6" fill="#a86d08"/><ellipse rx="26" ry="11" fill="url(#g)" stroke="#a86d08" stroke-width="2"/><text y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#8a5a00">A</text></g>`);
+$('#pile').innerHTML = pile.join('');
+
+$('#presets').innerHTML = PRESETS.map(v => `<button type="button" data-v="${v}">${v >= 10000 ? v / 10000 + '만' : fmt(v)}</button>`).join('');
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#amount').value = b.dataset.v; calc();
+});
+
+function srv(name) { return S?.servers.find(x => x.name === name && x.active !== false); }
+function calc() {
+  const s = srv($('#server').value), amt = parseInt($('#amount').value) || 0;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', +b.dataset.v === amt));
+  $('#sPrice').textContent = s ? fmt(s.price) + '원' : '서버를 골라주세요';
+  $('#sWon').textContent = fmt(amt) + '원';
+  $('#sAdena').textContent = s && amt ? fmt(Math.floor(amt * 10000 / s.price)) + ' 아데나' : '0';
+}
+['server', 'amount'].forEach(id => $('#' + id).addEventListener('input', calc));
+$('#phone').addEventListener('input', e => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+  e.target.value = d.length > 7 ? d.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3') : d.length > 3 ? d.slice(0, 3) + '-' + d.slice(3) : d;
+});
+
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const o = { server: $('#server').value, character: $('#character').value.trim(), amount: parseInt($('#amount').value) || 0, phone: $('#phone').value.trim() };
+  const err = m => { $('#err').textContent = m; };
+  if (!o.server) return err('서버를 골라주세요.');
+  if (!o.character) return err('캐릭터명을 적어주세요.');
+  if (o.amount < (S.min_amount || 10000)) return err(`구매 금액은 ${fmt(S.min_amount || 10000)}원 이상이에요.`);
+  if (o.amount % 1000) return err('구매 금액은 1,000원 단위로 적어주세요.');
+  if (!HT.phoneOk(o.phone)) return err('연락처를 010-1234-5678 형식으로 적어주세요.');
+  if (!$('#agree').checked) return err('개인정보 수집·이용에 동의해 주세요.');
+  err(''); $('#go').disabled = true; $('#go').textContent = '주문 접수 중…';
+  try {
+    const r = await HT.placeOrder(o);
+    $('#dBank').textContent = r.bank_name || '계좌 정보 준비 중';
+    $('#dAcct').textContent = r.bank_account || '고객센터로 문의해 주세요';
+    $('#dHolder').textContent = r.bank_holder ? '예금주 ' + r.bank_holder : '';
+    $('#dNo').textContent = r.order_no;
+    $('#dWon').textContent = fmt(r.amount_won) + '원';
+    $('#dAdena').textContent = fmt(r.adena) + ' 아데나';
+    lastAcct = r.bank_account || '';
+    $('#ov').hidden = false; $('#close').focus();
+    $('#f').reset(); calc();
+  } catch (x) { err(x.message || '주문을 접수하지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+  $('#go').disabled = false; $('#go').textContent = '주문하기';
+});
+$('#cp').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(lastAcct.replace(/[^\d-]/g, '')); $('#cp').textContent = '복사했어요'; }
+  catch (x) { $('#cp').textContent = '길게 눌러 복사해 주세요'; }
+  setTimeout(() => $('#cp').textContent = '계좌번호 복사', 1800);
+});
+$('#close').addEventListener('click', () => $('#ov').hidden = true);
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') $('#ov').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').hidden = true; });
+
+$('#lf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sv = $('#lServer').value, ch = $('#lChar').value.trim(), l4 = $('#lPhone').value.trim();
+  if (!sv || !ch || !/^\d{4}$/.test(l4)) { $('#lErr').textContent = '서버, 캐릭터명, 연락처 끝 4자리를 모두 적어주세요.'; return; }
+  $('#lErr').textContent = '';
+  try {
+    const rows = await HT.lookup(sv, ch, l4);
+    $('#lRes').innerHTML = rows.length ? `<table class="stack"><thead><tr><th>주문번호</th><th>주문일</th><th>금액</th><th>아데나</th><th>상태</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.order_no)}</td><td>${esc(new Date(r.created_at).toLocaleString('ko-KR', {dateStyle:'short', timeStyle:'short'}))}</td><td>${fmt(r.amount_won)}원</td><td>${fmt(r.adena)}</td><td><span class="st ${esc(r.status)}">${esc(SL[r.status] || r.status)}</span></td></tr>`).join('')}</tbody></table>` : '<div class="empty">일치하는 주문이 없어요.</div>';
+  } catch (x) { $('#lErr').textContent = x.message; }
+});
+
+async function recent() {
+  try {
+    const rows = await HT.recentDone();
+    $('#recent').innerHTML = rows.length ? `<table class="stack"><thead><tr><th>서버</th><th>캐릭터</th><th>금액</th><th>지급일</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.server)}</td><td>${esc(r.nick)}</td><td>${fmt(r.amount_won)}원</td><td>${esc(new Date(r.done_at).toLocaleDateString('ko-KR'))}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">아직 지급 완료된 주문이 없어요. 첫 주문을 기다리고 있어요.</div>';
+  } catch (x) { $('#recent').innerHTML = '<div class="empty">내역을 불러오지 못했어요.</div>'; }
+}
+
+async function init() {
+  try { S = await HT.getSettings(); } catch (x) { $('#err').textContent = '설정을 불러오지 못했어요. 새로고침해 주세요.'; return; }
+  document.title = S.site_name + ' 아데나 판매';
+  $('#brand').textContent = $('#fName').textContent = S.site_name;
+  if (S.notice) { $('#notice').textContent = S.notice; $('#notice').hidden = false; }
+  const opts = S.servers.filter(x => x.active !== false).map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+  $('#server').insertAdjacentHTML('beforeend', opts);
+  $('#lServer').insertAdjacentHTML('beforeend', opts);
+  $('#amount').min = S.min_amount || 10000;
+  const biz = [S.biz_name && '상호 ' + S.biz_name, S.biz_owner && '대표 ' + S.biz_owner, S.biz_no && '사업자등록번호 ' + S.biz_no, S.mail_order_no && '통신판매업 ' + S.mail_order_no, S.address].filter(Boolean);
+  $('#fBiz').textContent = biz.join(' · ');
+  $('#fCs').textContent = [S.cs_phone && '고객센터 ' + S.cs_phone, S.email, S.hours && '운영시간 ' + S.hours].filter(Boolean).join(' · ');
+  calc(); recent();
+}
+init();
+}
+</script>
+</body>
+</html>
